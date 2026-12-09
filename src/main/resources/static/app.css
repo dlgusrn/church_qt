@@ -1766,3 +1766,11 @@ body[data-app-mode="teacher"] .note-stepper-btn {
     min-height: 220px;
   }
 }
+
+.student-surprise {
+  display: block;
+  max-width: 100%;
+  max-height: calc(100vh - 120px);
+  height: auto;
+  margin: 12px auto 0;
+}

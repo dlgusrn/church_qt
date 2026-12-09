@@ -502,7 +502,19 @@
     setTitle("");
     btnBack.classList.add("hidden");
 
-    await ensureStudentCurrentYear();
+    if (history.state?.studentSurprise) {
+      appRoot.innerHTML = `
+        <section class="panel">
+          <button id="studentListBack" class="icon-btn compact-back-btn" aria-label="학생 목록으로 돌아가기">←</button>
+          <img class="student-surprise" src="/student-surprise.jpeg" alt="찡긋, 힝! 속았지?" />
+        </section>
+      `;
+      const back = document.getElementById("studentListBack");
+      back.addEventListener("click", () => history.back());
+      back.focus();
+      return;
+    }
+
     const students = await request("/api/students");
     const sorted = sortByGradeName(students);
 
@@ -531,26 +543,21 @@
       }
 
       document.getElementById("studentPickList").innerHTML = filtered.map(item => `
-        <button class="item-card simple-choice student-pick" data-student-id="${item.studentId}">
+        <button class="item-card simple-choice student-pick">
           <div class="item-head">
             <span class="item-title">${escapeHtml(item.studentName || item.displayName)}</span>
             <span class="simple-meta">${escapeHtml(item.schoolGrade || "-")}학년</span>
           </div>
         </button>
       `).join("");
-
-      appRoot.querySelectorAll(".student-pick").forEach(btn => {
-        btn.addEventListener("click", () => {
-          const studentId = btn.dataset.studentId;
-          const now = new Date();
-          const { year, month } = readYearMonthFromQuery(cachedStudentCurrentYear);
-          const safeYear = parseYear(year, cachedStudentCurrentYear || DEFAULT_STUDENT_YEAR);
-          const safeMonth = parseMonth(month, now.getMonth() + 1);
-          navigate(buildPathWithYearMonth(`/app/student/calendar/${studentId}`, safeYear, safeMonth));
-        });
-      });
     }
 
+    document.getElementById("studentPickList").addEventListener("click", event => {
+      if (!event.target.closest(".student-pick")) return;
+      history.pushState({ studentSurprise: true }, "");
+      renderRoute();
+      window.scrollTo(0, 0);
+    });
     document.getElementById("studentSearchKeyword").addEventListener("input", renderStudentPickList);
     renderStudentPickList();
   }
