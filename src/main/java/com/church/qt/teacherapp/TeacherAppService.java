@@ -28,6 +28,8 @@ import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import javax.crypto.SecretKey;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Page;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -334,15 +336,16 @@ public class TeacherAppService {
 
     @Transactional(readOnly = true)
     public List<TeacherFruitAdjustmentResponse> getFruitAdjustments(Long teacherId, Integer yearValue) {
+        return getFruitAdjustments(teacherId, yearValue, Pageable.unpaged()).getContent();
+    }
+
+    @Transactional(readOnly = true)
+    public Page<TeacherFruitAdjustmentResponse> getFruitAdjustments(Long teacherId, Integer yearValue, Pageable pageable) {
         requireActiveTeacher(teacherId);
         Year year = yearRepository.findByYearValue(yearValue)
                 .orElseThrow(() -> new IllegalArgumentException("연도가 존재하지 않습니다."));
-        return fruitAdjustmentRepository.findAdjustmentsByYearId(year.getId()).stream()
-                .filter(item -> Boolean.TRUE.equals(item.getStudent().getActive()))
-                .filter(item -> yearStudentRepository.existsByYearIdAndStudentIdAndActiveTrue(
-                        item.getYear().getId(), item.getStudent().getId()))
-                .map(TeacherFruitAdjustmentResponse::from)
-                .toList();
+        return fruitAdjustmentRepository.findVisibleAdjustments(year.getId(), pageable)
+                .map(TeacherFruitAdjustmentResponse::from);
     }
 
     public Long extractTeacherId(String authorizationHeader) {

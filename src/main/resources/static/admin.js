@@ -39,6 +39,8 @@
   let studentPoolItems = [];
   let teacherTotalCount = 0;
   let studentTotalCount = 0;
+  let fruitAdjustmentPage = 1;
+  let fruitAdjustmentRequest = 0;
   let teacherPage = 1;
   let studentPage = 1;
   const selectedTeacherIds = new Set();
@@ -437,6 +439,8 @@
     assignmentStudentItems = [];
     teacherPoolItems = [];
     studentPoolItems = [];
+    fruitAdjustmentPage = 1;
+    fruitAdjustmentRequest++;
     teacherTotalCount = 0;
     studentTotalCount = 0;
     teacherPage = 1;
@@ -1953,8 +1957,17 @@
     await loadFruitAdjustments();
   }
 
-  async function loadFruitAdjustments() {
-    const items = await api("/api/admin/fruit-adjustments", { method: "GET" });
+  async function loadFruitAdjustments(page = fruitAdjustmentPage) {
+    const requestId = ++fruitAdjustmentRequest;
+    const result = await fruitPager.load(page, n => api(`/api/admin/fruit-adjustments/page?page=${n}`, { method: "GET" }));
+    if (requestId !== fruitAdjustmentRequest) return;
+    fruitAdjustmentPage = result.page;
+    const items = result.items;
+    fruitPager.render(document.getElementById("fruitAdjustmentPager"), result, next => {
+      loadFruitAdjustments(next).then(() => {
+        document.getElementById("fruitAdjustmentList").scrollIntoView({ block: "start" });
+      }).catch(e => render(e.message));
+    });
     const root = document.getElementById("fruitAdjustmentList");
     root.innerHTML = items.length ? `<table class="manager-table"><thead><tr><th>날짜</th><th>학생</th><th>구분</th><th>수량</th><th>사유</th><th>처리 교사</th><th></th></tr></thead><tbody>${items.map(item => `<tr><td>${item.date}</td><td>${escapeHtml(item.studentName)}</td><td>${item.type === "ATTITUDE" ? "올리브 추가" : "열매 차감"}</td><td>${Number(item.amount) > 0 ? "+" : ""}${item.amount}</td><td>${escapeHtml(item.reason || "-")}</td><td>${escapeHtml(item.adjustedBy)}</td><td><button class="ghost danger btnCancelFruitAdjustment" data-id="${item.id}" type="button">삭제</button></td></tr>`).join("")}</tbody></table>` : '<div class="table-empty">열매 추가·차감 내역이 없습니다.</div>';
     root.querySelectorAll(".btnCancelFruitAdjustment").forEach(button => button.addEventListener("click", async () => {

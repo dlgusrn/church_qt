@@ -1767,10 +1767,30 @@ body[data-app-mode="teacher"] .note-stepper-btn {
   }
 }
 
+.student-surprise-message {
+  text-align: center;
+  word-break: keep-all;
+}
+
+.student-surprise-message h2 {
+  margin: 8px 0 0;
+  color: var(--primary);
+  font-size: clamp(22px, 5vw, 34px);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+
+.student-surprise-message p {
+  margin: 8px 0 0;
+  color: var(--ink);
+  font-size: clamp(16px, 3vw, 20px);
+  font-weight: 600;
+}
+
 .student-surprise {
   display: block;
   max-width: 100%;
-  max-height: calc(100vh - 120px);
+  max-height: max(160px, calc(100vh - 230px));
   height: auto;
   margin: 12px auto 0;
 }

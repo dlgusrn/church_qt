@@ -27,6 +27,7 @@ import com.church.qt.domain.yearstudent.YearStudent;
 import com.church.qt.domain.yearstudent.YearStudentRepository;
 import com.church.qt.domain.yearteacher.YearTeacher;
 import com.church.qt.domain.yearteacher.YearTeacherRepository;
+import org.springframework.data.domain.Pageable;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
@@ -219,13 +220,14 @@ public class AdminService {
 
     @Transactional(readOnly = true)
     public List<FruitAdjustmentResponse> getFruitAdjustments(Long teacherId) {
+        return getFruitAdjustments(teacherId, Pageable.unpaged()).getContent();
+    }
+
+    @Transactional(readOnly = true)
+    public Page<FruitAdjustmentResponse> getFruitAdjustments(Long teacherId, Pageable pageable) {
         validateAdmin(teacherId);
-        return fruitAdjustmentRepository.findAllAdjustments().stream()
-                .filter(item -> Boolean.TRUE.equals(item.getStudent().getActive()))
-                .filter(item -> yearStudentRepository.existsByYearIdAndStudentIdAndActiveTrue(
-                        item.getYear().getId(), item.getStudent().getId()))
-                .map(FruitAdjustmentResponse::from)
-                .toList();
+        return fruitAdjustmentRepository.findVisibleAdjustments(null, pageable)
+                .map(FruitAdjustmentResponse::from);
     }
 
     @Transactional

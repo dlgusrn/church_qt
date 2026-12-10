@@ -1,6 +1,7 @@
 package com.church.qt.admin;
 
 import com.church.qt.common.ChangePasswordRequest;
+import com.church.qt.domain.fruit.FruitAdjustmentPage;
 import com.church.qt.teacherapp.TeacherAppService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
@@ -70,6 +71,15 @@ public class AdminController {
     @DeleteMapping("/years/{yearId}/fruit-festivals/{festivalDate}")
     public void deleteFruitFestival(@RequestHeader("Authorization") String authorizationHeader, @PathVariable Long yearId, @PathVariable LocalDate festivalDate) {
         adminService.deleteFruitFestival(teacherAppService.extractTeacherId(authorizationHeader), yearId, festivalDate);
+    }
+
+    @GetMapping("/fruit-adjustments/page")
+    public FruitAdjustmentPage<FruitAdjustmentResponse> getFruitAdjustmentPage(
+            @RequestHeader("Authorization") String authorizationHeader,
+            @RequestParam(defaultValue = "1") int page
+    ) {
+        Long teacherId = teacherAppService.extractTeacherId(authorizationHeader);
+        return FruitAdjustmentPage.from(adminService.getFruitAdjustments(teacherId, FruitAdjustmentPage.request(page)));
     }
 
     @GetMapping("/fruit-adjustments")

@@ -1,6 +1,7 @@
 package com.church.qt.teacherapp;
 
 import com.church.qt.common.ChangePasswordRequest;
+import com.church.qt.domain.fruit.FruitAdjustmentPage;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
@@ -21,6 +22,16 @@ public class TeacherAppController {
     @PostMapping("/fruit-adjustments")
     public void createFruitAdjustment(@RequestHeader("Authorization") String authorizationHeader, @RequestBody CreateFruitAdjustmentRequest request) {
         teacherAppService.createFruitAdjustment(teacherAppService.extractTeacherId(authorizationHeader), request);
+    }
+
+    @GetMapping("/fruit-adjustments/page")
+    public FruitAdjustmentPage<TeacherFruitAdjustmentResponse> getFruitAdjustmentPage(
+            @RequestHeader("Authorization") String authorizationHeader,
+            @RequestParam Integer year,
+            @RequestParam(defaultValue = "1") int page
+    ) {
+        Long teacherId = teacherAppService.extractTeacherId(authorizationHeader);
+        return FruitAdjustmentPage.from(teacherAppService.getFruitAdjustments(teacherId, year, FruitAdjustmentPage.request(page)));
     }
 
     @GetMapping("/fruit-adjustments")

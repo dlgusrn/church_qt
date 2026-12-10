@@ -51,6 +51,11 @@ public class AppUiController {
         return "forward:/app.html";
     }
 
+    @GetMapping("/app/teacher/fruit-adjustments")
+    public String teacherFruitAdjustments() {
+        return "forward:/app.html";
+    }
+
     @GetMapping("/app/teacher/meeting-notes")
     public String teacherMeetingNotes() {
         return "forward:/app.html";

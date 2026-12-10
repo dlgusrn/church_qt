@@ -506,6 +506,10 @@
       appRoot.innerHTML = `
         <section class="panel">
           <button id="studentListBack" class="icon-btn compact-back-btn" aria-label="학생 목록으로 돌아가기">←</button>
+          <div class="student-surprise-message">
+            <h2>지금은 열매를 못봐요</h2>
+            <p>다시 눌러도 저예요 😏</p>
+          </div>
           <img class="student-surprise" src="/student-surprise.jpeg" alt="찡긋, 힝! 속았지?" />
         </section>
       `;
@@ -1162,8 +1166,16 @@
     setTitle("");
     btnBack.classList.add("hidden");
 
-    const year = await resolveTeacherYear(new URLSearchParams(window.location.search).get("year"));
-    const adjustments = await requestWithTeacherAuth(`/api/teacher/fruit-adjustments?year=${year}`);
+    const url = new URL(window.location.href);
+    const year = await resolveTeacherYear(url.searchParams.get("year"));
+    const page = Number(url.searchParams.get("page"));
+    const result = await fruitPager.load(page, n =>
+      requestWithTeacherAuth(`/api/teacher/fruit-adjustments/page?year=${year}&page=${n}`)
+    );
+    if (window.location.href !== url.href) return;
+    const pageUrl = n => `/app/teacher/fruit-adjustments?year=${year}&page=${n}`;
+    if (page > result.totalPages) history.replaceState({}, "", pageUrl(result.page));
+    const adjustments = result.items;
     const teacherName = resolveTeacherDisplayName() || "선생님";
 
     appRoot.innerHTML = `
@@ -1192,9 +1204,14 @@
             </div>
           ` : '<div class="empty-state">열매 이력이 없습니다.</div>'}
         </div>
+        <div id="teacherFruitPager"></div>
       </section>
     `;
 
+    fruitPager.render(document.getElementById("teacherFruitPager"), result, next => {
+      navigate(pageUrl(next));
+      window.scrollTo(0, 0);
+    });
     bindTeacherShellActions();
   }
 

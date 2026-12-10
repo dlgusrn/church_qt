@@ -1,0 +1,69 @@
+#teacherFruitPager {
+  --pager-muted: var(--sub);
+  --pager-bg: #f4f8fc;
+  --pager-text: #47627d;
+  --pager-border: #d4deea;
+  --pager-hover: var(--primary-ghost);
+  --pager-active: linear-gradient(135deg, var(--primary), #2f87dc);
+}
+
+#fruitAdjustmentPager {
+  --pager-muted: var(--ink-soft);
+  --pager-bg: #f5ebde;
+  --pager-text: #5a4331;
+  --pager-border: #dcc8b3;
+  --pager-hover: #fff7ed;
+  --pager-active: var(--primary);
+}
+
+.fruit-pager {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  color: var(--pager-muted);
+  font-size: 13px;
+}
+
+.fruit-pager > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+}
+
+.fruit-pager button {
+  width: auto;
+  min-width: 32px;
+  min-height: 36px;
+  padding: 5px 7px;
+  border: 1px solid var(--pager-border);
+  border-radius: 10px;
+  background: var(--pager-bg);
+  color: var(--pager-text);
+  font-size: 14px;
+}
+
+.fruit-pager button:enabled:hover {
+  background: var(--pager-hover);
+  border-color: var(--primary);
+  color: var(--primary);
+  cursor: pointer;
+}
+
+.fruit-pager button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.fruit-pager button:disabled {
+  cursor: default;
+  opacity: .45;
+}
+
+.fruit-pager button[aria-current="page"] {
+  background: var(--pager-active);
+  border-color: var(--primary);
+  color: white;
+  opacity: 1;
+}

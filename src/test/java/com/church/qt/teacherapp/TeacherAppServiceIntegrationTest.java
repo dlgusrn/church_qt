@@ -1,5 +1,9 @@
 package com.church.qt.teacherapp;
 
+import com.church.qt.admin.AdminService;
+import com.church.qt.domain.fruit.FruitAdjustment;
+import com.church.qt.domain.fruit.FruitAdjustmentPage;
+import com.church.qt.domain.fruit.FruitType;
 import com.church.qt.domain.devotion.DevotionCheckRepository;
 import com.church.qt.domain.devotion.DevotionCheck;
 import com.church.qt.domain.fruit.FruitAdjustmentRepository;
@@ -28,10 +32,14 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
 
 import java.time.LocalDate;
 import java.util.List;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -544,6 +552,68 @@ class TeacherAppServiceIntegrationTest {
         assertEquals(9, previousRound.summary().totalCount());
         assertEquals(0, responses.stream().filter(item -> item.studentId().equals(emptyStudent.getId()))
                 .findFirst().orElseThrow().totalCount());
+    }
+
+    @Test
+    @DisplayName("열매 이력은 활성 학생만 날짜와 ID 역순으로 나누고 교사에게는 선택 연도만 표시한다")
+    void fruitHistoryPages(@Autowired AdminService adminService) {
+        Teacher admin = saveTeacher("page_admin", TeacherRole.ADMIN, true, true);
+        Teacher teacher = saveTeacher("page_teacher", TeacherRole.TEACHER, true, true);
+        Year year = saveYear(2040);
+        Year previous = saveYear(2039);
+        Student student = saveStudent("이력학생");
+        Student hidden = saveStudent("미배정학생");
+        saveYearStudent(year, student, "3");
+        saveYearStudent(previous, student, "2");
+        saveYearTeacher(year, teacher);
+        for (int i = 0; i < 13; i++) {
+            Year target = i == 11 ? previous : year;
+            fruitAdjustmentRepository.save(FruitAdjustment.builder()
+                    .year(target).student(i == 12 ? hidden : student).adjustedByTeacher(teacher)
+                    .adjustmentDate(LocalDate.of(target.getYearValue(), 1, 1))
+                    .fruitType(FruitType.TOTAL).amount(-1).reason("기록" + i).build());
+        }
+
+        var first = FruitAdjustmentPage.request(1);
+        var second = FruitAdjustmentPage.request(2);
+        var page = FruitAdjustmentPage.from(teacherAppService.getFruitAdjustments(teacher.getId(), 2040, first));
+        assertEquals(10, page.items().size());
+        assertEquals(11, page.totalCount());
+        assertEquals(2, page.totalPages());
+        assertEquals("기록10", page.items().getFirst().reason());
+        var last = teacherAppService.getFruitAdjustments(teacher.getId(), 2040, second);
+        assertEquals(1, last.getNumberOfElements());
+        assertEquals("기록0", last.getContent().getFirst().reason());
+        var allYears = adminService.getFruitAdjustments(admin.getId(), second);
+        assertEquals(12, allYears.getTotalElements());
+        assertEquals("기록11", allYears.getContent().getLast().reason());
+        assertThrows(IllegalArgumentException.class, () -> FruitAdjustmentPage.request(0));
+        adminService.cancelFruitAdjustment(admin.getId(), last.getContent().getFirst().id());
+        assertEquals(1, teacherAppService.getFruitAdjustments(teacher.getId(), 2040, first).getTotalPages());
+    }
+
+    @Test
+    @DisplayName("열매 페이지 API는 권한을 확인하고 빈 목록과 기존 배열 응답을 지원한다")
+    void fruitPageEndpoints(@Autowired WebApplicationContext context) throws Exception {
+        var mvc = MockMvcBuilders.webAppContextSetup(context).build();
+        saveTeacher("page_api_admin", TeacherRole.ADMIN, true, true);
+        saveTeacher("page_api_teacher", TeacherRole.TEACHER, true, true);
+        saveYear(2041);
+        String admin = "Bearer " + teacherAppService.login(new TeacherLoginRequest("page_api_admin", "19900101")).accessToken();
+        String teacher = "Bearer " + teacherAppService.login(new TeacherLoginRequest("page_api_teacher", "19900101")).accessToken();
+        String adminPath = "/api/admin/fruit-adjustments";
+        String teacherPath = "/api/teacher/fruit-adjustments";
+        mvc.perform(get(adminPath + "/page").header("Authorization", admin))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalCount").value(0));
+        mvc.perform(get(adminPath + "/page").header("Authorization", teacher))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get(teacherPath + "/page?year=2041").header("Authorization", teacher))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items").isEmpty())
+                .andExpect(jsonPath("$.page").value(1)).andExpect(jsonPath("$.totalPages").value(1));
+        mvc.perform(get(teacherPath + "?year=2041").header("Authorization", teacher))
+                .andExpect(status().isOk()).andExpect(jsonPath("$").isArray());
+        mvc.perform(get("/app/teacher/fruit-adjustments?year=2041&page=2"))
+                .andExpect(forwardedUrl("/app.html"));
     }
 
     private Teacher saveTeacher(String loginId, TeacherRole role, boolean active, boolean canCheckAllStudents) {
